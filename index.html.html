@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JSC - CA - Workflow Manager</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --primary:#4f46e5; --primary-hover:#4338ca;
+    --sidebar-bg:linear-gradient(180deg,#1e1b4b 0%,#312e81 100%);
+    --bg-color:#f8fafc; --surface:#ffffff;
+    --text-main:#0f172a; --text-muted:#64748b;
+    --border:#e2e8f0; --border-strong:#cbd5e1;
+    --success:#10b981; --success-light:#d1fae5;
+    --warning:#f59e0b; --warning-light:#fef3c7;
+    --danger:#ef4444; --danger-light:#fee2e2;
+    --info:#3b82f6; --info-light:#dbeafe;
+    --purple:#8b5cf6; --purple-light:#ede9fe;
+    --font-main:'Plus Jakarta Sans',sans-serif;
+    --font-mono:'IBM Plex Mono',monospace;
+    --shadow-sm:0 1px 2px 0 rgba(0,0,0,0.05);
+    --shadow-md:0 4px 6px -1px rgba(0,0,0,0.1),0 2px 4px -1px rgba(0,0,0,0.06);
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg-color);color:var(--text-main);font-family:var(--font-main);-webkit-font-smoothing:antialiased;}
+  ::selection{background:var(--info-light);color:var(--info);}
+  .login-wrap{display:flex;align-items:center;justify-content:center;min-height:100vh;background:var(--sidebar-bg);}
+  .login-box{background:var(--surface);padding:40px;border-radius:16px;width:100%;max-width:420px;text-align:center;box-shadow:0 20px 25px -5px rgba(0,0,0,0.1);}
+  .login-box h1{margin:0 0 5px;color:var(--primary);font-weight:700;font-size:28px;}
+  .login-box p{color:var(--text-muted);font-size:14px;margin-bottom:24px;}
+  .error-msg{color:var(--danger);font-size:13px;margin-top:10px;display:none;font-weight:600;background:var(--danger-light);padding:8px;border-radius:6px;}
+  .app{display:flex;min-height:100vh;}
+  .sidebar{width:250px;flex-shrink:0;background:var(--sidebar-bg);color:#e2e8f0;display:flex;flex-direction:column;position:sticky;top:0;height:100vh;box-shadow:4px 0 10px rgba(0,0,0,0.05);}
+  .brand{padding:24px 22px 16px;}
+  .brand-mark{font-weight:700;font-size:22px;color:#fff;letter-spacing:-0.5px;}
+  .brand-sub{font-size:11px;color:#94a3b8;margin-top:4px;letter-spacing:1px;text-transform:uppercase;font-weight:600;}
+  .user-badge{display:flex;align-items:center;justify-content:space-between;padding:10px 22px;background:rgba(255,255,255,0.08);font-size:13px;font-weight:600;margin-bottom:12px;}
+  .logout-btn{background:rgba(255,255,255,0.15);border:none;color:#fff;cursor:pointer;border-radius:6px;padding:5px 10px;font-size:11px;font-weight:600;transition:0.2s;}
+  .logout-btn:hover{background:var(--danger);}
+  nav{display:flex;flex-direction:column;gap:3px;padding:0 10px;overflow-y:auto;}
+  .nav-btn{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:8px;color:#cbd5e1;font-size:13px;cursor:pointer;border:none;background:transparent;text-align:left;font-family:var(--font-main);font-weight:600;width:100%;transition:0.2s;}
+  .nav-btn:hover{background:rgba(255,255,255,0.1);color:#fff;}
+  .nav-btn.active{background:var(--primary);color:#fff;box-shadow:0 4px 6px rgba(0,0,0,0.1);}
+  .main{flex:1;min-width:0;padding:30px 38px 60px;}
+  .page-head{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:24px;}
+  .page-title{font-size:26px;font-weight:700;color:var(--text-main);letter-spacing:-0.5px;}
+  .page-sub{color:var(--text-muted);font-size:14px;margin-top:4px;}
+  .page-actions{display:flex;gap:10px;align-items:center;}
+  .btn{font-family:var(--font-main);font-weight:600;font-size:13px;padding:10px 18px;border-radius:8px;border:none;background:var(--primary);color:#fff;cursor:pointer;white-space:nowrap;transition:0.2s;box-shadow:var(--shadow-sm);}
+  .btn:hover{background:var(--primary-hover);transform:translateY(-1px);}
+  .btn-ghost{background:transparent;color:var(--text-main);border:1px solid var(--border-strong);box-shadow:none;}
+  .btn-ghost:hover{background:var(--border);transform:none;}
+  .btn-small{padding:6px 12px;font-size:12px;}
+  .btn-settings{background:rgba(255,255,255,0.1);color:#fff;margin:0 10px 10px;border:1px dashed rgba(255,255,255,0.3);text-align:center;justify-content:center;}
+  .btn-wa{background:#25d366;color:#fff;}
+  .btn-wa:hover{background:#1da851;}
+  .btn-mail{background:#ea4335;color:#fff;}
+  .btn-mail:hover{background:#c5392e;}
+  
+  @keyframes pulseAlert {
+    0% { background-color: var(--danger); color: white; box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+    50% { background-color: var(--danger-light); color: var(--danger); box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); }
+    100% { background-color: var(--danger); color: white; box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+  }
+  .blink-btn {
+    animation: pulseAlert 1.5s infinite;
+    font-weight: 700;
+    border-color: var(--danger) !important;
+  }
+
+  .stat-row{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:22px;}
+  .stat-card{border-radius:12px;padding:18px;box-shadow:var(--shadow-sm);border:1px solid;cursor:pointer;transition:transform 0.2s,box-shadow 0.2s;}
+  .stat-card:hover{transform:translateY(-3px);box-shadow:var(--shadow-md);}
+  .stat-card.c-blue{background:linear-gradient(135deg,#eff6ff,#dbeafe);border-color:#bfdbfe;}
+  .stat-card.c-purple{background:linear-gradient(135deg,#faf5ff,#f3e8ff);border-color:#e9d5ff;}
+  .stat-card.c-amber{background:linear-gradient(135deg,#fffbeb,#fef3c7);border-color:#fde68a;}
+  .stat-card.c-red{background:linear-gradient(135deg,#fef2f2,#fee2e2);border-color:#fecaca;}
+  .stat-label{font-size:11px;text-transform:uppercase;letter-spacing:0.5px;color:var(--text-muted);font-weight:700;}
+  .stat-value{font-size:30px;font-weight:700;margin-top:6px;color:var(--text-main);}
+  .dash-link{color:var(--primary);font-weight:700;text-decoration:none;cursor:pointer;font-size:15px;display:inline-block;padding:2px 6px;border-radius:4px;transition:0.2s;}
+  .dash-link:hover{background:var(--info-light);color:var(--primary-hover);}
+  .panel{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:20px;box-shadow:var(--shadow-sm);}
+  .panel-head{padding:14px 18px;border-bottom:1px solid var(--border);font-weight:700;font-size:15px;background:#f8fafc;}
+  .prog-container{width:100%;background:var(--border);border-radius:10px;height:8px;margin-top:6px;overflow:hidden;}
+  .prog-fill{height:100%;background:var(--success);border-radius:10px;transition:width 0.5s ease;}
+  .prog-text{font-size:11px;color:var(--text-muted);font-weight:600;margin-top:4px;text-align:right;}
+  table{width:100%;border-collapse:collapse;background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;box-shadow:var(--shadow-sm);}
+  thead th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:0.5px;color:var(--text-muted);font-weight:700;padding:12px 14px;background:#f1f5f9;border-bottom:1px solid var(--border);}
+  tbody td{padding:12px 14px;font-size:13px;border-bottom:1px solid var(--border);vertical-align:middle;}
+  tbody tr:hover{background:#f8fafc;}
+  .badge{display:inline-block;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:700;letter-spacing:0.2px;white-space:nowrap;}
+  .badge-not-started{background:#f1f5f9;color:#64748b;}
+  .badge-in-progress{background:var(--info-light);color:var(--info);}
+  .badge-query{background:var(--warning-light);color:#d97706;}
+  .badge-review{background:var(--purple-light);color:var(--purple);}
+  .badge-completed{background:var(--success-light);color:var(--success);}
+  .badge-overdue{background:var(--danger-light);color:var(--danger);}
+  .badge-urgent{background:var(--danger);color:#fff;}
+  .toolbar{display:flex;gap:10px;margin-bottom:14px;align-items:center;flex-wrap:wrap;}
+  .toolbar select,.login-box select,.login-box input{font-family:var(--font-main);font-size:14px;padding:9px 13px;border:1px solid var(--border-strong);border-radius:8px;width:100%;outline:none;transition:0.2s;}
+  .toolbar select:focus,.login-box select:focus,.login-box input:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(79,70,229,0.1);}
+  .overlay{position:fixed;inset:0;background:rgba(15,23,42,0.6);backdrop-filter:blur(2px);display:none;align-items:flex-start;justify-content:center;padding:40px 20px;overflow:auto;z-index:50;}
+  .overlay.open{display:flex;}
+  .modal{background:var(--surface);border-radius:16px;width:100%;max-width:650px;padding:28px;box-shadow:0 25px 50px -12px rgba(0,0,0,0.25);}
+  .modal h3{font-size:19px;margin:0 0 18px;padding-bottom:14px;border-bottom:1px solid var(--border);font-weight:700;}
+  .field{margin-bottom:14px;}
+  .field label{display:block;font-size:12px;font-weight:700;color:var(--text-muted);margin-bottom:5px;}
+  .field input,.field select,.field textarea{width:100%;padding:9px 11px;font-family:var(--font-main);font-size:14px;border:1px solid var(--border-strong);border-radius:8px;outline:none;transition:0.2s;}
+  .field input:focus,.field select:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(79,70,229,0.1);}
+  .field-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  .modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:20px;border-top:1px solid var(--border);padding-top:18px;flex-wrap:wrap;}
+  .tab-bar{display:flex;border-bottom:2px solid var(--border);margin-bottom:18px;gap:18px;}
+  .tab-btn{background:none;border:none;font-family:var(--font-main);font-size:14px;font-weight:600;color:var(--text-muted);padding:0 0 9px 0;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;transition:0.2s;}
+  .tab-btn:hover{color:var(--text-main);}
+  .tab-btn.active{color:var(--primary);border-bottom-color:var(--primary);}
+  .tab-content{display:none;}
+  .tab-content.active{display:block;}
+  .query-list{max-height:260px;overflow-y:auto;background:var(--bg-color);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:10px;}
+  .query-item{margin-bottom:14px;font-size:13px;}
+  .query-meta{font-size:11px;color:var(--text-muted);margin-bottom:4px;font-weight:700;}
+  .query-text{background:var(--surface);padding:9px 13px;border-radius:10px;border:1px solid var(--border);display:inline-block;max-width:90%;box-shadow:var(--shadow-sm);line-height:1.4;}
+  .query-item.mine .query-text{background:var(--primary);color:#fff;border-color:var(--primary);}
+  .query-item.mine{text-align:right;}
+  .query-input-row{display:flex;gap:10px;}
+  .query-input-row input{flex:1;padding:9px 13px;border:1px solid var(--border-strong);border-radius:8px;outline:none;font-family:var(--font-main);}
+  .query-input-row input:focus{border-color:var(--primary);}
+  .empty-note{text-align:center;color:var(--text-muted);padding:28px 16px;font-size:13px;}
+  #toast-container{position:fixed;bottom:22px;right:22px;z-index:999;display:flex;flex-direction:column;gap:8px;}
+  .toast{background:var(--text-main);color:#fff;padding:11px 16px;border-radius:10px;font-size:13px;font-weight:600;box-shadow:var(--shadow-md);max-width:320px;animation:slideIn 0.3s ease;}
+  .toast.toast-warn{background:#92400e;border-left:4px solid var(--warning);}
+  .toast.toast-danger{background:#7f1d1d;border-left:4px solid var(--danger);}
+  .toast.toast-success{background:#064e3b;border-left:4px solid var(--success);}
+  @keyframes slideIn{from{transform:translateX(100px);opacity:0;}to{transform:translateX(0);opacity:1;}}
+  .mywork-strip{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 16px;margin-bottom:16px;box-shadow:var(--shadow-sm);display:flex;align-items:center;gap:20px;flex-wrap:wrap;}
+  .mywork-strip .mw-title{font-weight:700;font-size:13px;}
+  .mywork-strip .mw-stat{font-size:12px;color:var(--text-muted);font-weight:600;}
+  .mywork-strip .mw-stat b{color:var(--text-main);font-size:13px;}
+  .urgent-box{background:linear-gradient(135deg,#fef2f2,#fee2e2);border:1.5px solid var(--danger);border-radius:12px;margin-bottom:20px;overflow:hidden;box-shadow:var(--shadow-sm);}
+  .urgent-box .urgent-head{padding:11px 16px;font-weight:700;font-size:14px;color:var(--danger);display:flex;align-items:center;gap:8px;border-bottom:1px solid #fecaca;}
+  .urgent-box table{box-shadow:none;border:none;border-radius:0;}
+  .urgent-box thead th{background:#fee2e2;}
+  tr.urgent-row td{background:#fff7f7;}
+  
+  .report-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px;}
+  .report-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;box-shadow:var(--shadow-sm);text-align:center;}
+  .report-card .rc-val{font-size:26px;font-weight:700;color:var(--primary);}
+  .report-card .rc-lbl{font-size:12px;color:var(--text-muted);font-weight:700;margin-top:3px;}
+  .month-selector{display:flex;align-items:center;gap:10px;margin-bottom:18px;flex-wrap:wrap;}
+  .month-selector select{padding:8px 13px;border:1px solid var(--border-strong);border-radius:8px;font-family:var(--font-main);font-size:14px;font-weight:600;outline:none;}
+  @media print{.sidebar,.page-actions,.toolbar,.no-print,.tab-bar{display:none!important;}.main{padding:10px!important;}}
+</style>
+</head>
+<body>
+<div id="appRoot"></div>
+
+<script>
+const STORE_KEY='ca-workflow-db';
+const SESSION_KEY='ca-session-user';
+
+function emptyData(){
+  return {clients:[],tasks:[],staff:[], inquiries:[], adminProfile:{name:'Admin',password:'admin123',email:''}};
+}
+
+let DB=emptyData();
+let currentUser=null;
+let currentView='dashboard';
+
+const STAGES=[
+  {id:'not-started',label:'Not Started'},
+  {id:'in-progress',label:'In Progress'},
+  {id:'query',label:'Client Query / Hold'},
+  {id:'review',label:'Under Review'},
+  {id:'completed',label:'Completed'}
+];
+const URGENT_TYPES=['GST Notice','Income Tax Notice','GST Refund'];
+function isUrgentType(t){return URGENT_TYPES.includes(t);}
+
+function loadDB(){
+  try{
+    const r=localStorage.getItem(STORE_KEY);
+    if(r){
+      DB=JSON.parse(r);
+      if(!DB.adminProfile) DB.adminProfile={name:'Admin',password:'admin123',email:''};
+      if(!DB.adminProfile.email) DB.adminProfile.email='';
+      if(!DB.inquiries) DB.inquiries=[];
+    } else { DB=emptyData(); }
+  } catch(e){DB=emptyData();}
+}
+function saveDB(){
+  try{localStorage.setItem(STORE_KEY,JSON.stringify(DB));}
+  catch(e){console.error('Save failed',e);}
+}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
+function escHtml(s){return (s||'').toString().replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));}
+function fmtDate(d){
+  if(!d) return '—';
+  const dt=new Date(d+'T00:00:00');
+  return isNaN(dt)?d:dt.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
+}
+function daysUntil(d){
+  if(!d) return null;
+  const today=new Date(); today.setHours(0,0,0,0);
+  const dt=new Date(d+'T00:00:00');
+  return Math.round((dt-today)/86400000);
+}
+function getUserName(id){
+  if(id==='admin') return DB.adminProfile.name;
+  const s=DB.staff.find(x=>x.id===id);
+  return s?s.name:'Unknown';
+}
+function isModalOpen(){
+  const o=document.getElementById('overlay');
+  return o&&o.classList.contains('open');
+}
+function dashBtn(){
+  return currentView==='dashboard'?'':'<button class="btn btn-ghost btn-small" onclick="navigate(\'dashboard\')">🏠 Dashboard</button>';
+}
+
+/* --- Auto Proper Case Formatter --- */
+function toProperCase(str) {
+    return str.replace(/\w\S*/g, function(txt){
+        return txt.charAt(0).toUpperCase() + txt.substr(1).toLowerCase();
+    });
+}
+document.addEventListener('change', function(e) {
+    if (e.target.tagName === 'INPUT' && e.target.type === 'text') {
+        const id = e.target.id;
+        const val = e.target.value;
+        if (id === 'cpan' || id === 'cgstin') e.target.value = val.toUpperCase();
+        else if (id === 'spassword' || id === 'setAdminPass' || id === 'loginPass' || id === 'clientSearchInput') { /* do nothing */ }
+        else e.target.value = toProperCase(val);
+    }
+    if (e.target.tagName === 'INPUT' && e.target.type === 'email') {
+        e.target.value = e.target.value.toLowerCase();
+    }
+});
+
+/* ---- App Shell ---- */
+function renderApp(){
+  const root=document.getElementById('appRoot');
+  if(!currentUser){root.innerHTML=viewLogin();return;}
+  const isAdmin=currentUser.role==='admin';
+  if(isAdmin) currentUser.name=DB.adminProfile.name;
+  
+  // Reordered Sidebar: Clients is now above Inquiries, Inquiries is above Staff
+  root.innerHTML=
+    '<div class="app">'+
+    '<aside class="sidebar">'+
+    '<div class="brand"><div class="brand-mark">JSC - CA</div><div class="brand-sub">Workflow Manager</div></div>'+
+    '<div class="user-badge"><span>👤 '+escHtml(currentUser.name)+'</span><button class="logout-btn" onclick="handleLogout()">Exit</button></div>'+
+    '<nav id="nav">'+
+    navBtn('dashboard','🏠 Dashboard')+
+    (isAdmin?navBtn('mywork','👤 My Work (Owner)'):'')+
+    navBtn('tasks','📋 Work Register')+
+    navBtn('clientview','🗂 Client-wise View')+
+    navBtn('completed','✅ Completed Work')+
+    (isAdmin?navBtn('reports','📊 Monthly Report'):'')+
+    (isAdmin?navBtn('clients','👥 Clients'):'')+
+    (isAdmin?navBtn('inquiries','📝 Inquiries'):'')+
+    (isAdmin?navBtn('staff','🔑 Staff & Roles'):'')+
+    '</nav>'+
+    '<div style="margin-top:auto;">'+
+    (isAdmin?'<button class="nav-btn btn-settings" onclick="openAdminSettings()">⚙️ Admin Settings</button>':'')+
+    '</div>'+
+    '</aside>'+
+    '<main class="main" id="mainView"></main>'+
+    '</div>'+
+    '<div class="overlay" id="overlay"><div class="modal" id="modalBody"></div></div>'+
+    '<div id="toast-container"></div>';
+  renderMain();
+}
+function navBtn(view,label){
+  return '<button class="nav-btn '+(currentView===view?'active':'')+'" onclick="navigate(\''+view+'\')">'+label+'</button>';
+}
+function navigate(view){
+  // Reset Work Register filters when leaving the tab
+  if (view !== 'tasks') {
+      window._uFilter = 'all';
+      window._tFilter = 'active'; 
+  }
+  currentView=view;
+  renderApp();
+}
+window.jumpToTasks=function(staffId,statusId){window._uFilter=staffId;window._tFilter=statusId;navigate('tasks');};
+function handleLogout(){currentUser=null;sessionStorage.removeItem(SESSION_KEY);renderApp();}
+function renderMain(){
+  const m=document.getElementById('mainView');
+  if(!m) return;
+  const views={dashboard:viewDashboard, inquiries:viewInquiries, clients:viewClients, tasks:viewTasks, staff:viewStaff, mywork:viewMyWork, completed:viewCompleted, clientview:viewClientWise, reports:viewReports};
+  if(views[currentView]) m.innerHTML=views[currentView]();
+}
+
+let lastDbHash='';
+setInterval(function(){
+  if(currentUser&&!isModalOpen()){
+    const raw=localStorage.getItem(STORE_KEY)||'';
+    if(lastDbHash!==raw){loadDB();lastDbHash=raw;renderMain();}
+  }
+},3000);
+
+/* ---- Login ---- */
+function viewLogin(){
+  const opts='<option value="admin">'+escHtml(DB.adminProfile.name)+' (Workspace Owner)</option>'+
+    DB.staff.map(function(s){return '<option value="'+s.id+'">'+escHtml(s.name)+' (Staff)</option>';}).join('');
+  return '<div class="login-wrap"><div class="login-box">'+
+    '<h1>JSC - CA</h1><p>CA Office Workflow Manager</p>'+
+    '<div class="field" style="text-align:left;"><label>Log in as</label><select id="loginSelect">'+opts+'</select></div>'+
+    '<div class="field" style="text-align:left;margin-top:13px;"><label>Password</label>'+
+    '<input type="password" id="loginPass" placeholder="Enter password" onkeypress="if(event.key===\'Enter\')processLogin()"></div>'+
+    '<div id="loginError" class="error-msg">Incorrect password. Please try again.</div>'+
+    '<button class="btn" style="width:100%;margin-top:18px;padding:13px;font-size:15px;" onclick="processLogin()">Secure Access</button>'+
+    '</div></div>';
+}
+window.processLogin=function(){
+  const val=document.getElementById('loginSelect').value;
+  const pass=document.getElementById('loginPass').value;
+  const err=document.getElementById('loginError');
+  err.style.display='none';
+  if(val==='admin'){
+    if(pass!==DB.adminProfile.password){err.style.display='block';return;}
+    currentUser={id:'admin',name:DB.adminProfile.name,role:'admin'};
+  } else {
+    const s=DB.staff.find(function(x){return x.id===val;});
+    if(!s||pass!==s.password){err.style.display='block';return;}
+    currentUser={id:s.id,name:s.name,role:'staff'};
+  }
+  sessionStorage.setItem(SESSION_KEY,JSON.stringify(currentUser));
+  currentView='dashboard';
+  lastDbHash=localStorage.getItem(STORE_KEY)||'';
+  renderApp();
+  setTimeout(checkDueReminders,1200);
+};
+
+/* ---- Toast ---- */
+function showToast(msg,type,duration){
+  duration=duration||4000;
+  const tc=document.getElementById('toast-container');
+  if(!tc) return;
+  const d=document.createElement('div');
+  d.className='toast'+(type?' toast-'+type:'');
+  d.innerHTML=msg;
+  tc.appendChild(d);
+  setTimeout(function(){d.remove();},duration);
+}
+function checkDueReminders(){
+  if(!currentUser) return;
+  const my=currentUser.role==='admin'?DB.tasks:DB.tasks.filter(function(t){return t.assignedTo===currentUser.id;});
+  const urg=my.filter(function(t){return isUrgentType(t.type)&&t.status!=='completed';});
+  const ovd=my.filter(function(t){return t.status!=='completed'&&daysUntil(t.dueDate)<0;});
+  const tod=my.filter(function(t){return t.status!=='completed'&&daysUntil(t.dueDate)===0;});
+  const tom=my.filter(function(t){return t.status!=='completed'&&daysUntil(t.dueDate)===1;});
+  if(urg.length) showToast('⚠ <b>'+urg.length+' urgent matter'+(urg.length>1?'s':'')+' pending</b> (Notice/Refund)','danger',8000);
+  if(ovd.length) showToast('🔴 <b>'+ovd.length+' task'+(ovd.length>1?'s':'')+' overdue</b>','danger',7000);
+  if(tod.length) showToast('⏰ <b>'+tod.length+' task'+(tod.length>1?'s':'')+' due today</b>','warn',6000);
+  if(tom.length) showToast('📅 <b>'+tom.length+' task'+(tom.length>1?'s':'')+' due tomorrow</b>','',5000);
+}
+
+/* ---- WhatsApp & Email ---- */
+function waLink(phone,msg){
+  var clean=(phone||'').replace(/\D/g,'');
+  var num=clean.startsWith('91')?clean:'91'+clean;
+  return 'https://wa.me/'+num+'?text='+encodeURIComponent(msg);
+}
+function taskMsg(t){
+  var client=DB.clients.find(function(c){return c.id===t.clientId;});
+  var stage=STAGES.find(function(s){return s.id===t.status;})||STAGES[0];
+  return 'Dear '+(client?client.name:'Sir/Madam')+',\n\nThis is an update regarding your work: '+t.title+' ('+t.type+').\n\nCurrent Status: '+stage.label+'\nDue Date: '+fmtDate(t.dueDate)+'\n\nFor any queries, please contact us.\n\nRegards,\n'+DB.adminProfile.name;
+}
+window.sendWA=function(taskId){
+  var t=DB.tasks.find(function(x){return x.id===taskId;});
+  if(!t) return;
+  var client=DB.clients.find(function(c){return c.id===t.clientId;});
+  if(!client||!client.phone){showToast('No phone number saved for this client.','warn');return;}
+  window.open(waLink(client.phone,taskMsg(t)),'_blank');
+};
+window.sendMail=function(taskId){
+  var t=DB.tasks.find(function(x){return x.id===taskId;});
+  if(!t) return;
+  var client=DB.clients.find(function(c){return c.id===t.clientId;});
+  if(!client||!client.email){showToast('No email address saved for this client.','warn');return;}
+  openMailComposer(client.email,'Update: '+t.title+' - '+t.type,taskMsg(t));
+};
+function openMailComposer(toEmail,subject,body){
+  var fromLine=DB.adminProfile.email?'<div class="field"><label>FROM (YOUR EMAIL)</label><input value="'+escHtml(DB.adminProfile.email)+'" readonly style="background:#f8fafc;font-weight:700;color:var(--primary);"></div>':'<div style="background:var(--warning-light);border-radius:8px;padding:10px 14px;font-size:12px;color:#92400e;font-weight:600;margin-bottom:12px;">⚠ Save your email in Admin Settings to show it here.</div>';
+  var gmailUrl='https://mail.google.com/mail/?view=cm&to='+encodeURIComponent(toEmail)+'&su='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);
+  showModal(
+    '<h3>✉ Email Composer</h3>'+
+    fromLine+
+    '<div class="field"><label>TO</label><div style="display:flex;gap:8px;">'+
+    '<input id="mailTo" value="'+escHtml(toEmail)+'" readonly style="background:#f8fafc;flex:1;">'+
+    '<button class="btn btn-ghost btn-small" onclick="copyField(\'mailTo\')">Copy</button></div></div>'+
+    '<div class="field"><label>SUBJECT</label><div style="display:flex;gap:8px;">'+
+    '<input id="mailSubj" value="'+escHtml(subject)+'" readonly style="background:#f8fafc;flex:1;">'+
+    '<button class="btn btn-ghost btn-small" onclick="copyField(\'mailSubj\')">Copy</button></div></div>'+
+    '<div class="field"><label>MESSAGE BODY</label>'+
+    '<textarea id="mailBody" rows="7" readonly style="background:#f8fafc;width:100%;padding:10px;border:1px solid var(--border-strong);border-radius:8px;font-family:var(--font-main);font-size:13px;line-height:1.6;resize:none;">'+escHtml(body)+'</textarea></div>'+
+    '<div style="background:var(--info-light);border-radius:8px;padding:10px 14px;font-size:12px;color:var(--info);font-weight:600;margin-bottom:14px;">'+
+    '💡 Click <b>Open in Gmail</b> to send directly, or copy below and paste into any email app.</div>'+
+    '<div class="modal-actions">'+
+    '<button class="btn btn-ghost" onclick="closeModal()">Close</button>'+
+    '<button class="btn btn-ghost" onclick="copyAll()">📋 Copy Message</button>'+
+    '<button class="btn btn-mail" onclick="window.open(\''+gmailUrl+'\',\'_blank\')">📧 Open in Gmail →</button>'+
+    '</div>'
+  );
+}
+window.copyField=function(id){
+  var el=document.getElementById(id);
+  navigator.clipboard.writeText(el.value).then(function(){showToast('Copied!','success',2000);});
+};
+window.copyAll=function(){
+  var to=document.getElementById('mailTo').value;
+  var subj=document.getElementById('mailSubj').value;
+  var body=document.getElementById('mailBody').value;
+  var from=DB.adminProfile.email?'From: '+DB.adminProfile.email+'\n':'';
+  navigator.clipboard.writeText(from+'To: '+to+'\nSubject: '+subj+'\n\n'+body)
+    .then(function(){showToast('Full message copied! Paste into your email.','success',3000);});
+};
+
+/* ---- Dashboard ---- */
+function viewDashboard(){
+  var isAdmin=currentUser.role==='admin';
+  var my=isAdmin?DB.tasks:DB.tasks.filter(function(t){return t.assignedTo===currentUser.id;});
+  var pending=my.filter(function(t){return t.status!=='completed';}).length;
+  var querying=my.filter(function(t){return t.status==='query';}).length;
+  var overdue=my.filter(function(t){return t.status!=='completed'&&daysUntil(t.dueDate)<0;}).length;
+  var review=my.filter(function(t){return t.status==='review';}).length;
+  var urgCount=my.filter(function(t){return isUrgentType(t.type)&&t.status!=='completed';}).length;
+  var ts=isAdmin?'all':currentUser.id;
+
+  var urgStyle=urgCount>0?'background:linear-gradient(135deg,#fef2f2,#fee2e2);border-color:var(--danger);':'background:linear-gradient(135deg,#f8fafc,#f1f5f9);border-color:var(--border);cursor:default;';
+  var urgClick=urgCount>0?'onclick="jumpToTasks(\''+ts+'\',\'urgent\')"':'';
+  var urgLblColor=urgCount>0?'color:var(--danger)':'color:var(--text-muted)';
+
+  var html='<div class="page-head"><div>'+
+    '<div class="page-title">Welcome, '+escHtml(currentUser.name)+'</div>'+
+    '<div class="page-sub">'+new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'</div>'+
+    '</div></div>'+
+    '<div class="stat-row">'+
+    '<div class="stat-card c-blue" onclick="jumpToTasks(\''+ts+'\',\'active\')"><div class="stat-label" style="color:var(--info)">Active Work</div><div class="stat-value">'+pending+'</div></div>'+
+    '<div class="stat-card c-purple" onclick="jumpToTasks(\''+ts+'\',\'review\')"><div class="stat-label" style="color:var(--purple)">Under Review</div><div class="stat-value">'+review+'</div></div>'+
+    '<div class="stat-card c-amber" onclick="jumpToTasks(\''+ts+'\',\'query\')"><div class="stat-label" style="color:#d97706">Client Queries</div><div class="stat-value">'+querying+'</div></div>'+
+    '<div class="stat-card c-red" onclick="jumpToTasks(\''+ts+'\',\'overdue\')"><div class="stat-label" style="color:var(--danger)">Overdue</div><div class="stat-value">'+overdue+'</div></div>'+
+    '<div class="stat-card" style="'+urgStyle+'" '+urgClick+'><div class="stat-label" style="'+urgLblColor+'">⚠ Urgent Matters</div><div class="stat-value" style="'+urgLblColor+'">'+urgCount+'</div></div>'+
+    '</div>';
+
+  if(isAdmin){
+    var own=DB.tasks.filter(function(t){return t.assignedTo==='admin';});
+    var ownP=own.filter(function(t){return t.status!=='completed';}).length;
+    var ownC=own.filter(function(t){return t.status==='completed';}).length;
+    var ownO=own.filter(function(t){return t.status!=='completed'&&daysUntil(t.dueDate)<0;}).length;
+    html+='<div class="mywork-strip">'+
+      '<span class="mw-title">👤 My Work (Owner)</span>'+
+      '<span class="mw-stat">Pending: <b>'+ownP+'</b></span>'+
+      '<span class="mw-stat">Completed: <b>'+ownC+'</b></span>'+
+      (ownO>0?'<span class="mw-stat" style="color:var(--danger)">Overdue: <b style="color:var(--danger)">'+ownO+'</b></span>':'')+
+      '<button class="btn btn-small" style="margin-left:auto;padding:6px 14px;" onclick="navigate(\'mywork\')">Open My Work →</button>'+
+      '</div>';
+  }
+
+  if(isAdmin&&DB.staff.length>0){
+    html+='<div class="panel"><div class="panel-head">Team Workload & Progress Tracker</div><div class="panel-body">'+
+      '<table><thead><tr><th>Staff Member</th><th>Not Started</th><th>In Progress</th><th>Query/Hold</th><th>Under Review</th><th>Completion</th></tr></thead><tbody>';
+    DB.staff.forEach(function(staff){
+      var st=DB.tasks.filter(function(t){return t.assignedTo===staff.id;});
+      var cnt=function(s){return st.filter(function(t){return t.status===s;}).length;};
+      var total=st.length, done=cnt('completed');
+      var pct=total===0?0:Math.round(done/total*100);
+      var lnk=function(c,sid,s){return c>0?'<a class="dash-link" onclick="jumpToTasks(\''+sid+'\',\''+s+'\')">'+c+'</a>':'<span style="color:var(--border-strong)">0</span>';};
+      html+='<tr><td><strong>'+escHtml(staff.name)+'</strong></td>'+
+        '<td>'+lnk(cnt('not-started'),staff.id,'not-started')+'</td>'+
+        '<td>'+lnk(cnt('in-progress'),staff.id,'in-progress')+'</td>'+
+        '<td>'+lnk(cnt('query'),staff.id,'query')+'</td>'+
+        '<td>'+lnk(cnt('review'),staff.id,'review')+'</td>'+
+        '<td style="width:180px;"><div class="prog-container"><div class="prog-fill" style="width:'+pct+'%"></div></div><div class="prog-text">'+pct+'% Done ('+done+'/'+total+')</div></td></tr>';
+    });
+    html+='</tbody></table></div></div>';
+  }
+  return html;
+}
+
+/* ---- Shared Task Table ---- */
+function renderTaskTable(list){
+  if(!list.length) return '<table><thead><tr><th>Deliverable</th><th>Client</th><th>Assigned To</th><th>Due Date</th><th>Days Left</th><th>Stage</th><th>Actions</th></tr></thead><tbody><tr><td colspan="7" class="empty-note">No items found.</td></tr></tbody></table>';
+  var rows=list.map(function(t){
+    var client=DB.clients.find(function(c){return c.id===t.clientId;});
+    var stage=STAGES.find(function(s){return s.id===t.status;})||STAGES[0];
+    var qCount=(t.queries||[]).length;
+    var urgent=isUrgentType(t.type);
+    var du=daysUntil(t.dueDate);
+    var dueCell='—';
+    if(du!==null&&t.status!=='completed'){
+      if(du<0) dueCell='<span style="color:var(--danger);font-weight:700;">'+Math.abs(du)+'d overdue</span>';
+      else if(du===0) dueCell='<span style="color:#d97706;font-weight:700;">⚡ Today</span>';
+      else if(du<=3) dueCell='<span style="color:#d97706;font-weight:600;">'+du+'d left</span>';
+      else dueCell='<span style="color:var(--text-muted);">'+du+'d</span>';
+    } else if(t.status==='completed') dueCell='<span style="color:var(--success);">✓ Done</span>';
+    
+    var unreadClass = (t.unread && t.unread[currentUser.id]) ? 'blink-btn' : '';
+
+    return '<tr class="'+(urgent&&t.status!=='completed'?'urgent-row':'')+'">'+
+      '<td><strong>'+escHtml(t.title)+'</strong><div style="font-size:11px;color:'+(urgent?'var(--danger)':'var(--text-muted)')+';margin-top:3px;font-weight:700;">'+escHtml(t.type)+(urgent&&t.status!=='completed'?' <span class="badge badge-urgent" style="font-size:10px;">⚠ URGENT</span>':'')+'</div></td>'+
+      '<td>'+(client?escHtml(client.name):'—')+'</td>'+
+      '<td>'+escHtml(getUserName(t.assignedTo))+'</td>'+
+      '<td class="mono" style="font-size:12px;">'+fmtDate(t.dueDate)+'</td>'+
+      '<td>'+dueCell+'</td>'+
+      '<td><span class="badge badge-'+t.status+'">'+stage.label+'</span></td>'+
+      '<td><button class="btn btn-ghost btn-small ' + unreadClass + '" onclick="openTaskForm(\''+t.id+'\')">Open'+(qCount>0?' ('+qCount+')':'')+'</button></td>'+
+      '</tr>';
+  }).join('');
+  return '<table><thead><tr><th>Deliverable</th><th>Client</th><th>Assigned To</th><th>Due Date</th><th>Days Left</th><th>Stage</th><th>Actions</th></tr></thead><tbody>'+rows+'</tbody></table>';
+}
+
+/* ---- Inquiries ---- */
+function viewInquiries() {
+    var f = window._inqFilter || 'pending';
+    var list = DB.inquiries.filter(function(i) { return i.status === f; });
+    
+    var tabs = '<div class="tab-bar" style="margin-bottom:14px;">'+
+        '<button class="tab-btn '+(f==='pending'?'active':'')+'" onclick="window._inqFilter=\'pending\';renderMain()">Pending Inquiries</button>'+
+        '<button class="tab-btn '+(f==='converted'?'active':'')+'" onclick="window._inqFilter=\'converted\';renderMain()">Converted to Client</button>'+
+        '<button class="tab-btn '+(f==='failed'?'active':'')+'" onclick="window._inqFilter=\'failed\';renderMain()">Failed / Closed</button>'+
+    '</div>';
+    
+    var rows = list.map(function(i) {
+        var quickActions = '';
+        if(f === 'pending') {
+            quickActions += '<button class="btn btn-ghost btn-small" style="font-size:16px; padding:2px 6px;" title="Convert to Client" onclick="quickConvertInquiry(\''+i.id+'\')">😊</button>';
+            quickActions += '<button class="btn btn-ghost btn-small" style="font-size:16px; padding:2px 6px; margin-left:5px;" title="Mark Failed/Closed" onclick="quickFailInquiry(\''+i.id+'\')">😢</button>';
+        }
+        
+        return '<tr>'+
+            '<td><strong>'+escHtml(i.name)+'</strong></td>'+
+            '<td>'+escHtml(i.contact)+' <br><span style="font-size:11px;color:var(--text-muted);">'+escHtml(i.email||'')+'</span></td>'+
+            '<td style="font-weight:700;color:var(--success);">₹'+escHtml(i.amount||'0')+'</td>'+
+            '<td>'+escHtml(i.notes||'—')+'</td>'+
+            '<td><div style="display:flex; align-items:center;">'+quickActions+'<button class="btn btn-ghost btn-small" style="margin-left:5px;" onclick="openInquiryForm(\''+i.id+'\')">Edit</button></div></td>'+
+        '</tr>';
+    }).join('') || '<tr><td colspan="5" class="empty-note">No inquiries found in this category.</td></tr>';
+    
+    return '<div class="page-head"><div><div class="page-title">Inquiries</div><div class="page-sub">Track potential clients and quotations</div></div>'+
+        '<div class="page-actions">'+dashBtn()+'<button class="btn" onclick="openInquiryForm()">+ New Inquiry</button></div></div>'+
+        tabs +
+        '<table><thead><tr><th>Prospect Name</th><th>Contact Details</th><th>Quotation Amount</th><th>Notes</th><th>Action</th></tr></thead><tbody>'+rows+'</tbody></table>';
+}
+
+window.quickConvertInquiry = function(id) {
+    var inq = DB.inquiries.find(function(x) { return x.id === id; });
+    if(inq && inq.status !== 'converted') {
+        inq.status = 'converted';
+        DB.clients.push({ id: uid(), name: inq.name, phone: inq.contact, email: inq.email, pan: '', gstin: '' });
+        saveDB(); 
+        renderMain(); 
+        showToast("Converted to Client! 😊", "success");
+    }
+};
+
+window.quickFailInquiry = function(id) {
+    var inq = DB.inquiries.find(function(x) { return x.id === id; });
+    if(inq && inq.status !== 'failed') {
+        inq.status = 'failed';
+        saveDB();
+        renderMain();
+        showToast("Inquiry Closed. 😢", "warn");
+    }
+};
+
+window.openInquiryForm = function(id) {
+    var i = id ? DB.inquiries.find(function(x) { return x.id === id; }) : {status: 'pending'};
+    showModal(
+        '<h3>'+(id ? 'Manage Inquiry' : 'New Inquiry')+'</h3>'+
+        '<form onsubmit="saveInquiry(event, \''+(id||'')+'\')">'+
+            '<div class="field"><label>Prospect / Business Name</label><input type="text" id="iname" required value="'+escHtml(i.name||'')+'"></div>'+
+            '<div class="field-row">'+
+                '<div class="field"><label>Contact Number</label><input type="text" id="icontact" required value="'+escHtml(i.contact||'')+'"></div>'+
+                '<div class="field"><label>Email Address</label><input type="email" id="iemail" value="'+escHtml(i.email||'')+'"></div>'+
+            '</div>'+
+            '<div class="field-row">'+
+                '<div class="field"><label>Quotation Amount (₹)</label><input type="number" id="iamount" value="'+escHtml(i.amount||'')+'"></div>'+
+                '<div class="field"><label>Inquiry Status</label>'+
+                    '<select id="istatus">'+
+                        '<option value="pending" '+(i.status==='pending'?'selected':'')+'>Pending</option>'+
+                        '<option value="converted" '+(i.status==='converted'?'selected':'')+'>Converted (Move to Clients)</option>'+
+                        '<option value="failed" '+(i.status==='failed'?'selected':'')+'>Failed / Closed</option>'+
+                    '</select>'+
+                '</div>'+
+            '</div>'+
+            '<div class="field"><label>Notes / Requirements</label><textarea id="inotes" rows="3" style="width:100%;padding:10px;font-family:var(--font-main);border:1px solid var(--border-strong);border-radius:8px;">'+escHtml(i.notes||'')+'</textarea></div>'+
+            '<div class="modal-actions"><button type="button" class="btn btn-ghost" onclick="closeModal()">Cancel</button><button type="submit" class="btn">Save Inquiry</button></div>'+
+        '</form>'
+    );
+};
+
+window.saveInquiry = function(e, id) {
+    e.preventDefault();
+    var name = document.getElementById('iname').value.trim();
+    var inq = id ? DB.inquiries.find(function(x) { return x.id === id; }) : {id: uid()};
+    var oldStatus = inq.status;
+    
+    inq.name = name;
+    inq.contact = document.getElementById('icontact').value.trim();
+    inq.email = document.getElementById('iemail').value.trim();
+    inq.amount = document.getElementById('iamount').value.trim();
+    inq.notes = document.getElementById('inotes').value.trim();
+    inq.status = document.getElementById('istatus').value;
+    
+    if(!id) DB.inquiries.push(inq);
+    
+    if(inq.status === 'converted' && oldStatus !== 'converted') {
+        DB.clients.push({ id: uid(), name: inq.name, phone: inq.contact, email: inq.email, pan: '', gstin: '' });
+        showToast("Success: Prospect added to Main Client List!", "success");
+    }
+    
+    saveDB(); closeModal(); renderMain();
+};
+
+/* ---- Clients ---- */
+function viewClients(){
+  setTimeout(window.renderClientRows, 0);
+  return '<div class="page-head"><div><div class="page-title">Clients</div><div class="page-sub">Client master database</div></div>'+
+    '<div class="page-actions">'+dashBtn()+
+    '<button class="btn btn-ghost" onclick="document.getElementById(\'csvImport\').click()">📥 Import CSV</button>'+
+    '<input type="file" id="csvImport" accept=".csv" style="display:none;" onchange="handleCSVImport(event)">'+
+    '<button class="btn" onclick="openClientForm()">+ New Client</button></div></div>'+
+    '<div class="toolbar"><input type="text" id="clientSearchInput" placeholder="🔍 Search by name, PAN or GSTIN..." value="'+escHtml(window._clientSearch||'')+'" oninput="window._clientSearch=this.value; window.renderClientRows();" style="max-width:360px;"></div>'+
+    '<table><thead><tr><th>Name</th><th>PAN / GSTIN</th><th>Contact</th><th>Actions</th></tr></thead><tbody id="clientTbody"></tbody></table>';
+}
+
+window.renderClientRows = function() {
+    var q = (window._clientSearch||'').toLowerCase();
+    var filtered = DB.clients.filter(function(c){
+        return !q||c.name.toLowerCase().includes(q)||(c.pan||'').toLowerCase().includes(q)||(c.gstin||'').toLowerCase().includes(q);
+    });
+    
+    // Sort clients alphabetically
+    filtered.sort(function(a, b){
+        return (a.name || '').localeCompare(b.name || '');
+    });
+
+    var tbody = document.getElementById('clientTbody');
+    if(!tbody) return;
+    
+    var rows = filtered.map(function(c){
+        var waBtn=c.phone?'<button class="btn btn-wa btn-small" onclick="sendWAClient(\''+c.id+'\')">💬</button>':'<span style="color:var(--border-strong);font-size:11px;">No phone</span>';
+        var mailBtn=c.email?'<button class="btn btn-mail btn-small" onclick="sendMail(\''+c.id+'\',true)">✉</button>':'<span style="color:var(--border-strong);font-size:11px;">No email</span>';
+        
+        return '<tr>'+
+          '<td><strong>'+escHtml(c.name)+'</strong></td>'+
+          '<td style="font-size:12px;">'+escHtml(c.pan||'—')+'<br><span style="color:var(--text-muted)">'+escHtml(c.gstin||'')+'</span></td>'+
+          '<td style="font-size:12px;">'+escHtml(c.phone||'—')+'<br><span style="color:var(--text-muted)">'+escHtml(c.email||'')+'</span></td>'+
+          '<td><div style="display:flex; gap:6px; flex-wrap:nowrap; align-items:center;">'+waBtn+mailBtn+
+          '<button class="btn btn-ghost btn-small" onclick="openClientForm(\''+c.id+'\')">✏ Edit</button>'+
+          '<button class="btn btn-ghost btn-small" style="color:var(--danger);border-color:var(--danger-light);" onclick="deleteClient(\''+c.id+'\')" title="Remove Client">🗑 Delete</button>'+
+          '</div></td>'+
+          '</tr>';
+    }).join('')||'<tr><td colspan="4" class="empty-note">No clients found.</td></tr>';
+    
+    tbody.innerHTML = rows;
+};
+
+window.handleCSVImport = function(e) {
+    var file = e.target.files[0];
+    if(!file) return;
+    var reader = new FileReader();
+    reader.onload = function(evt) {
+        var lines = evt.target.result.split(/\r\n|\n/);
+        var added = 0;
+        for(var i = 1; i < lines.length; i++) { // Skip header row 0
+            var row = lines[i].split(',');
+            if(row.length >= 1 && row[0].trim() !== '') {
+                DB.clients.push({
+                    id: uid(),
+                    name: toProperCase((row[0]||'').trim()),
+                    pan: (row[1]||'').trim().toUpperCase(),
+                    gstin: (row[2]||'').trim().toUpperCase(),
+                    phone: (row[3]||'').trim(),
+                    email: (row[4]||'').trim().toLowerCase()
+                });
+                added++;
+            }
+        }
+        saveDB();
+        window.renderClientRows();
+        showToast("Imported " + added + " clients successfully!", "success");
+        e.target.value = ''; // Reset input
+    };
+    reader.readAsText(file);
+};
+
+window.deleteClient = function(id) {
+    if(confirm("Are you sure you want to permanently delete this client?")) {
+        DB.clients = DB.clients.filter(function(c) { return c.id !== id; });
+        saveDB(); 
+        window.renderClientRows();
+        showToast("Client removed.", "success");
+    }
+};
+
+/* ---- Staff ---- */
+function viewStaff(){
+  var rows=DB.staff.map(function(s){
+    return '<tr><td><strong>'+escHtml(s.name)+'</strong></td><td>'+escHtml(s.role||'—')+'</td>'+
+      '<td class="mono" style="color:var(--text-muted)">'+escHtml(s.password)+'</td>'+
+      '<td>'+escHtml(s.phone||'—')+'</td>'+
+      '<td><button class="btn btn-ghost btn-small" onclick="openStaffForm(\''+s.id+'\')">Edit</button></td></tr>';
+  }).join('')||'<tr><td colspan="5" class="empty-note">No staff added.</td></tr>';
+  return '<div class="page-head"><div><div class="page-title">Staff Management</div><div class="page-sub">Manage team access</div></div>'+
+    '<div class="page-actions">'+dashBtn()+'<button class="btn" onclick="openStaffForm()">+ Add Staff</button></div></div>'+
+    '<table><thead><tr><th>Name</th><th>Role</th><th>Password</th><th>Contact</th><th>Actions</th></tr></thead><tbody>'+rows+'</tbody></table>';
+}
+
+/* ---- Work Register ---- */
+function viewTasks(){
+  var isAdmin=currentUser.role==='admin';
+  var fStatus=window._tFilter||'active'; // Changed default to active (hides completed)
+  var fStaff=window._uFilter||'all';
+  var list=isAdmin?DB.tasks:DB.tasks.filter(function(t){return t.assignedTo===currentUser.id;});
+  if(fStatus==='active') list=list.filter(function(t){return t.status!=='completed';});
+  else if(fStatus==='overdue') list=list.filter(function(t){return t.status!=='completed'&&daysUntil(t.dueDate)<0;});
+  else if(fStatus==='urgent') list=list.filter(function(t){return isUrgentType(t.type)&&t.status!=='completed';});
+  else if(fStatus!=='all') list=list.filter(function(t){return t.status===fStatus;});
+  if(isAdmin&&fStaff!=='all') list=list.filter(function(t){return t.assignedTo===fStaff;});
+  list.sort(function(a,b){return new Date(a.dueDate||'2999-01-01')-new Date(b.dueDate||'2999-01-01');});
+
+  var urgentList=(isAdmin?DB.tasks:DB.tasks.filter(function(t){return t.assignedTo===currentUser.id;}))
+    .filter(function(t){return isUrgentType(t.type)&&t.status!=='completed';})
+    .sort(function(a,b){return new Date(a.dueDate||'2999-01-01')-new Date(b.dueDate||'2999-01-01');});
+
+  var staffOpts='<option value="all" '+(fStaff==='all'?'selected':'')+'>All Staff Members</option>'+
+    '<option value="admin" '+(fStaff==='admin'?'selected':'')+'>'+escHtml(DB.adminProfile.name)+' (Owner)</option>'+
+    DB.staff.map(function(s){return '<option value="'+s.id+'" '+(fStaff===s.id?'selected':'')+'>'+escHtml(s.name)+'</option>';}).join('');
+
+  var stageOpts='<option value="active" '+(fStatus==='active'?'selected':'')+'>Active (Incomplete)</option>'+
+    '<option value="all" '+(fStatus==='all'?'selected':'')+'>All Stages (Inc. Completed)</option>'+
+    '<option value="overdue" '+(fStatus==='overdue'?'selected':'')+'>Overdue</option>'+
+    '<option value="urgent" '+(fStatus==='urgent'?'selected':'')+'>⚠ Urgent Only</option>'+
+    STAGES.map(function(s){return '<option value="'+s.id+'" '+(fStatus===s.id?'selected':'')+'>'+s.label+'</option>';}).join('');
+
+  var urgBox='';
+  if(urgentList.length&&fStatus!=='urgent'){
+    urgBox='<div class="urgent-box"><div class="urgent-head">⚠ '+urgentList.length+' Urgent Matter'+(urgentList.length>1?'s':'')+' Pending</div>'+renderTaskTable(urgentList)+'</div>';
+  }
+
+  return '<div class="page-head"><div><div class="page-title">Work Register</div><div class="page-sub">Track active deliverables (Completed items are moved to Completed Work tab)</div></div>'+
+    '<div class="page-actions">'+dashBtn()+(isAdmin?'<button class="btn" onclick="openTaskForm()">+ Allocate Work</button>':'')+
+    '</div></div>'+
+    '<div class="toolbar">'+
+    '<select onchange="window._tFilter=this.value;renderMain()" style="width:220px;">'+stageOpts+'</select>'+
+    (isAdmin?'<select onchange="window._uFilter=this.value;renderMain()" style="width:220px;">'+staffOpts+'</select>':'')+
+    '</div>'+urgBox+renderTaskTable(list);
+}
+
+/* ---- My Work ---- */
+function viewMyWork(){
+  var fStatus=window._mwFilter||'active';
+  var list=DB.tasks.filter(function(t){return t.assignedTo==='admin';});
+  if(fStatus==='active') list=list.filter(function(t){return t.status!=='completed';});
+  else if(fStatus==='overdue') list=list.filter(function(t){return t.status!=='completed'&&daysUntil(t.dueDate)<0;});
+  else if(fStatus!=='all') list=list.filter(function(t){return t.status===fStatus;});
+  list.sort(function(a,b){return new Date(a.dueDate||'2999-01-01')-new Date(b.dueDate||'2999-01-01');});
+  var stOpts='<option value="active" '+(fStatus==='active'?'selected':'')+'>Active (Incomplete)</option>'+
+    '<option value="all" '+(fStatus==='all'?'selected':'')+'>All Stages</option>'+
+    '<option value="overdue" '+(fStatus==='overdue'?'selected':'')+'>Overdue</option>'+
+    STAGES.map(function(s){return '<option value="'+s.id+'" '+(fStatus===s.id?'selected':'')+'>'+s.label+'</option>';}).join('');
+  return '<div class="page-head"><div><div class="page-title">My Work (Owner)</div><div class="page-sub">Work allocated to yourself</div></div>'+
+    '<div class="page-actions">'+dashBtn()+'<button class="btn" onclick="openTaskFormMyWork()">+ Add to My Work</button></div></div>'+
+    '<div class="toolbar"><select onchange="window._mwFilter=this.value;renderMain()" style="width:220px;">'+stOpts+'</select></div>'+
+    renderTaskTable(list);
+}
+window.openTaskFormMyWork=function(){
+  window._defaultAssign='admin';
+  openTaskForm();
+};
+
+/* ---- Completed ---- */
+function viewCompleted(){
+  var isAdmin=currentUser.role==='admin';
+  var list=(isAdmin?DB.tasks:DB.tasks.filter(function(t){return t.assignedTo===currentUser.id;}))
+    .filter(function(t){return t.status==='completed';})
+    .sort(function(a,b){return new Date(b.dueDate||'1900-01-01')-new Date(a.dueDate||'1900-01-01');});
+  return '<div class="page-head"><div><div class="page-title">Completed Work</div>'+
+    '<div class="page-sub">Items automatically move here when stage is set to Completed</div></div>'+
+    '<div class="page-actions">'+dashBtn()+'</div></div>'+renderTaskTable(list);
+}
+
+/* ---- Client-wise View ---- */
+function viewClientWise(){
+  var isAdmin=currentUser.role==='admin';
+  var myTasks=isAdmin?DB.tasks:DB.tasks.filter(function(t){return t.assignedTo===currentUser.id;});
+  var active=myTasks.filter(function(t){return t.status!=='completed';});
+  var clientsWithTasks=DB.clients.filter(function(c){return active.some(function(t){return t.clientId===c.id;});});
+  
+  clientsWithTasks.sort(function(a, b){
+      return (a.name || '').localeCompare(b.name || '');
+  });
+  
+  var unassigned=active.filter(function(t){return !t.clientId;});
+
+  var html='<div class="page-head"><div><div class="page-title">Client-wise View</div><div class="page-sub">Active work grouped by client — continuous single line format</div></div>'+
+    '<div class="page-actions">'+dashBtn()+'</div></div>';
+
+  html += '<div class="panel" style="padding:0;"><table><thead><tr><th>Name</th><th>Type of Work</th><th>Assigned To</th><th>Due Date</th><th>Stage</th><th>Edit (Open)</th><th>WhatsApp</th><th>Email</th></tr></thead><tbody>';
+
+  clientsWithTasks.forEach(function(client){
+    var tasks=active.filter(function(t){return t.clientId===client.id;})
+      .sort(function(a,b){return new Date(a.dueDate||'2999-01-01')-new Date(b.dueDate||'2999-01-01');});
+    
+    tasks.forEach(function(t, index){
+      var stage=STAGES.find(function(s){return s.id===t.status;})||STAGES[0];
+      var urgent=isUrgentType(t.type);
+      var waBtn=client.phone?'<button class="btn btn-wa btn-small" onclick="sendWA(\''+t.id+'\')">💬</button>':'<span style="font-size:11px;color:var(--border-strong);">—</span>';
+      var mailBtn=client.email?'<button class="btn btn-mail btn-small" onclick="sendMail(\''+t.id+'\',false)">✉</button>':'<span style="font-size:11px;color:var(--border-strong);">—</span>';
+      
+      var unreadClass = (t.unread && t.unread[currentUser.id]) ? 'blink-btn' : '';
+
+      html+='<tr class="'+(urgent?'urgent-row':'')+'">'+
+        '<td>'+ (index === 0 ? '<strong>'+escHtml(client.name)+'</strong>' : '') + '</td>'+
+        '<td><strong>'+escHtml(t.title)+'</strong><br><span style="font-size:11px;color:'+(urgent?'var(--danger)':'var(--text-muted)')+';font-weight:700;">'+escHtml(t.type)+(urgent?' <span class="badge badge-urgent" style="font-size:10px;">⚠</span>':'')+'</span></td>'+
+        '<td>'+escHtml(getUserName(t.assignedTo))+'</td>'+
+        '<td style="font-size:12px;">'+fmtDate(t.dueDate)+'</td>'+
+        '<td><span class="badge badge-'+t.status+'">'+stage.label+'</span></td>'+
+        '<td><button class="btn btn-ghost btn-small ' + unreadClass + '" onclick="openTaskForm(\''+t.id+'\')">Open</button></td>'+
+        '<td>'+waBtn+'</td>'+
+        '<td>'+mailBtn+'</td>'+
+        '</tr>';
+    });
+  });
+
+  if(unassigned.length){
+    unassigned.forEach(function(t, index){
+      var stage=STAGES.find(function(s){return s.id===t.status;})||STAGES[0];
+      var unreadClass = (t.unread && t.unread[currentUser.id]) ? 'blink-btn' : '';
+      html+='<tr>'+
+        '<td><span style="color:var(--text-muted)">Unassigned Client</span></td>'+
+        '<td><strong>'+escHtml(t.title)+'</strong><br><span style="font-size:11px;color:var(--text-muted);font-weight:600;">'+escHtml(t.type)+'</span></td>'+
+        '<td>'+escHtml(getUserName(t.assignedTo))+'</td>'+
+        '<td style="font-size:12px;">'+fmtDate(t.dueDate)+'</td>'+
+        '<td><span class="badge badge-'+t.status+'">'+stage.label+'</span></td>'+
+        '<td><button class="btn btn-ghost btn-small ' + unreadClass + '" onclick="openTaskForm(\''+t.id+'\')">Open</button></td>'+
+        '<td>—</td><td>—</td></tr>';
+    });
+  }
+
+  html += '</tbody></table></div>';
+  if(!clientsWithTasks.length&&!unassigned.length) html='<div style="text-align:center;padding:60px;color:var(--text-muted);">No active tasks found.</div>';
+  
+  return html;
+}
+
+/* ---- Monthly Report ---- */
+function viewReports(){
+  var now=new Date();
+  var selMonth=window._rMonth!==undefined?parseInt(window._rMonth):now.getMonth();
+  var selYear=window._rYear!==undefined?parseInt(window._rYear):now.getFullYear();
+  var monthStart=new Date(selYear,selMonth,1);
+  var monthEnd=new Date(selYear,selMonth+1,0);
+  var monthTasks=DB.tasks.filter(function(t){
+    if(!t.dueDate) return false;
+    var d=new Date(t.dueDate+'T00:00:00');
+    return d>=monthStart&&d<=monthEnd;
+  });
+  var completed=monthTasks.filter(function(t){return t.status==='completed';});
+  var pending=monthTasks.filter(function(t){return t.status!=='completed';});
+  var overdue=pending.filter(function(t){return daysUntil(t.dueDate)<0;});
+  var urgent=monthTasks.filter(function(t){return isUrgentType(t.type)&&t.status!=='completed';});
+  var pct=monthTasks.length?Math.round(completed.length/monthTasks.length*100):0;
+  var months=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  var years=[2024,2025,2026,2027];
+  var catMap={};
+  monthTasks.forEach(function(t){catMap[t.type]=(catMap[t.type]||0)+1;});
+  var adminT=monthTasks.filter(function(t){return t.assignedTo==='admin';});
+  var staffRows=DB.staff.map(function(s){
+    var st=monthTasks.filter(function(t){return t.assignedTo===s.id;});
+    var done=st.filter(function(t){return t.status==='completed';}).length;
+    return '<tr><td><b>'+escHtml(s.name)+'</b></td><td>'+st.length+'</td><td>'+done+'</td><td>'+(st.length?Math.round(done/st.length*100):0)+'%</td></tr>';
+  }).join('');
+  var catRows=Object.entries(catMap).sort(function(a,b){return b[1]-a[1];}).map(function(e){
+    return '<tr><td>'+escHtml(e[0])+(isUrgentType(e[0])?' <span class="badge badge-urgent" style="font-size:10px;">⚠</span>':'')+'</td><td><b>'+e[1]+'</b></td></tr>';
+  }).join('')||'<tr><td colspan="2" class="empty-note">No data</td></tr>';
+  var mOpts=months.map(function(m,i){return '<option value="'+i+'" '+(i===selMonth?'selected':'')+'>'+m+'</option>';}).join('');
+  var yOpts=years.map(function(y){return '<option value="'+y+'" '+(y===selYear?'selected':'')+'>'+y+'</option>';}).join('');
+  return '<div class="page-head"><div><div class="page-title">Monthly Report</div><div class="page-sub">Summary for '+months[selMonth]+' '+selYear+'</div></div>'+
+    '<div class="page-actions no-print">'+dashBtn()+'<button class="btn" onclick="window.print()">🖨 Print / Save PDF</button></div></div>'+
+    '<div class="month-selector no-print"><label style="font-weight:700;font-size:13px;">Select Month:</label>'+
+    '<select onchange="window._rMonth=this.value;renderMain()">'+mOpts+'</select>'+
+    '<select onchange="window._rYear=this.value;renderMain()">'+yOpts+'</select></div>'+
+    '<div class="report-grid">'+
+    '<div class="report-card"><div class="rc-val">'+monthTasks.length+'</div><div class="rc-lbl">Total Tasks</div></div>'+
+    '<div class="report-card"><div class="rc-val" style="color:var(--success)">'+completed.length+'</div><div class="rc-lbl">Completed</div></div>'+
+    '<div class="report-card"><div class="rc-val" style="color:var(--info)">'+pending.length+'</div><div class="rc-lbl">Pending</div></div>'+
+    '<div class="report-card"><div class="rc-val" style="color:var(--danger)">'+overdue.length+'</div><div class="rc-lbl">Overdue</div></div>'+
+    '<div class="report-card"><div class="rc-val" style="color:var(--warning)">'+urgent.length+'</div><div class="rc-lbl">Urgent Pending</div></div>'+
+    '<div class="report-card"><div class="rc-val">'+pct+'%</div><div class="rc-lbl">Completion Rate</div></div></div>'+
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:22px;">'+
+    '<div class="panel"><div class="panel-head">Staff-wise Completion</div><div class="panel-body">'+
+    '<table style="box-shadow:none;border:none;"><thead><tr><th>Staff</th><th>Assigned</th><th>Done</th><th>%</th></tr></thead><tbody>'+
+    '<tr><td><b>'+escHtml(DB.adminProfile.name)+' (Owner)</b></td><td>'+adminT.length+'</td><td>'+adminT.filter(function(t){return t.status==='completed';}).length+'</td><td>'+(adminT.length?Math.round(adminT.filter(function(t){return t.status==='completed';}).length/adminT.length*100):0)+'%</td></tr>'+
+    staffRows+'</tbody></table></div></div>'+
+    '<div class="panel"><div class="panel-head">Category Breakdown</div><div class="panel-body">'+
+    '<table style="box-shadow:none;border:none;"><thead><tr><th>Category</th><th>Count</th></tr></thead><tbody>'+catRows+'</tbody></table></div></div></div>'+
+    '<div class="panel"><div class="panel-head">All Tasks — '+months[selMonth]+' '+selYear+'</div><div class="panel-body">'+
+    renderTaskTable(monthTasks.sort(function(a,b){return new Date(a.dueDate)-new Date(b.dueDate);}))+'</div></div>';
+}
+
+/* ---- Modals ---- */
+function showModal(html){document.getElementById('modalBody').innerHTML=html;document.getElementById('overlay').classList.add('open');}
+window.closeModal=function(){document.getElementById('overlay').classList.remove('open');};
+window.switchTab=function(btn,tabId){
+  document.querySelectorAll('.tab-btn').forEach(function(b){b.classList.remove('active');});
+  document.querySelectorAll('.tab-content').forEach(function(c){c.classList.remove('active');});
+  btn.classList.add('active');
+  document.getElementById(tabId).classList.add('active');
+};
+window.openAdminSettings=function(){
+  showModal(
+    '<h3>⚙️ Admin Settings</h3>'+
+    '<form onsubmit="saveAdminProfile(event)">'+
+    '<div class="field"><label>Admin Display Name</label><input id="setAdminName" type="text" required value="'+escHtml(DB.adminProfile.name)+'"></div>'+
+    '<div class="field"><label>Admin Password</label><input type="text" id="setAdminPass" required value="'+escHtml(DB.adminProfile.password)+'"></div>'+
+    '<div class="field"><label>Your Email Address (shown as From in email composer)</label>'+
+    '<input type="email" id="setAdminEmail" placeholder="e.g. jimish142@gmail.com" value="'+escHtml(DB.adminProfile.email||'')+'"></div>'+
+    '<div class="modal-actions"><button type="button" class="btn btn-ghost" onclick="closeModal()">Cancel</button>'+
+    '<button type="submit" class="btn">Save Settings</button></div></form>'
+  );
+};
+window.saveAdminProfile=function(e){
+  e.preventDefault();
+  DB.adminProfile.name=document.getElementById('setAdminName').value.trim();
+  DB.adminProfile.password=document.getElementById('setAdminPass').value.trim();
+  DB.adminProfile.email=document.getElementById('setAdminEmail').value.trim();
+  saveDB();closeModal();renderApp();
+};
+window.openClientForm=function(id){
+  var c=DB.clients.find(function(x){return x.id===id;})||{};
+  showModal(
+    '<h3>'+(id?'Edit Client':'Register New Client')+'</h3>'+
+    '<form onsubmit="saveClient(event,\''+( id||'')+'\')">' +
+    '<div class="field"><label>Name</label><input type="text" id="cname" required value="'+escHtml(c.name||'')+'"></div>'+
+    '<div class="field-row"><div class="field"><label>PAN</label><input type="text" id="cpan" value="'+escHtml(c.pan||'')+'"></div>'+
+    '<div class="field"><label>GSTIN</label><input type="text" id="cgstin" value="'+escHtml(c.gstin||'')+'"></div></div>'+
+    '<div class="field-row"><div class="field"><label>Phone</label><input type="text" id="cphone" value="'+escHtml(c.phone||'')+'"></div>'+
+    '<div class="field"><label>Email</label><input type="email" id="cemail" value="'+escHtml(c.email||'')+'"></div></div>'+
+    '<div class="modal-actions"><button type="button" class="btn btn-ghost" onclick="closeModal()">Cancel</button>'+
+    '<button type="submit" class="btn">Save Client</button></div></form>'
+  );
+};
+window.saveClient=function(e,id){
+  e.preventDefault();
+  var c={id:id||uid(),name:document.getElementById('cname').value.trim(),pan:document.getElementById('cpan').value.trim(),gstin:document.getElementById('cgstin').value.trim(),phone:document.getElementById('cphone').value.trim(),email:document.getElementById('cemail').value.trim()};
+  var idx=DB.clients.findIndex(function(x){return x.id===c.id;});
+  if(idx>=0) DB.clients[idx]=c; else DB.clients.push(c);
+  saveDB();closeModal();
+  if (currentView === 'clients') window.renderClientRows();
+  else renderMain();
+};
+window.openStaffForm=function(id){
+  var s=DB.staff.find(function(x){return x.id===id;})||{};
+  showModal(
+    '<h3>'+(id?'Edit Staff':'Create Staff Login')+'</h3>'+
+    '<form onsubmit="saveStaff(event,\''+(id||'')+'\')">' +
+    '<div class="field"><label>Full Name</label><input type="text" id="sname" required value="'+escHtml(s.name||'')+'"></div>'+
+    '<div class="field"><label>Designation</label><input type="text" id="srole" value="'+escHtml(s.role||'')+'" placeholder="e.g. Senior Auditor"></div>'+
+    '<div class="field-row"><div class="field"><label>Password</label><input type="text" id="spassword" required value="'+escHtml(s.password||'')+'"></div>'+
+    '<div class="field"><label>Phone</label><input type="text" id="sphone" value="'+escHtml(s.phone||'')+'"></div></div>'+
+    '<div class="modal-actions"><button type="button" class="btn btn-ghost" onclick="closeModal()">Cancel</button>'+
+    '<button type="submit" class="btn">Save Staff</button></div></form>'
+  );
+};
+window.saveStaff=function(e,id){
+  e.preventDefault();
+  var s={id:id||uid(),name:document.getElementById('sname').value.trim(),role:document.getElementById('srole').value.trim(),password:document.getElementById('spassword').value.trim(),phone:document.getElementById('sphone').value.trim()};
+  var idx=DB.staff.findIndex(function(x){return x.id===s.id;});
+  if(idx>=0) DB.staff[idx]=s; else DB.staff.push(s);
+  saveDB();closeModal();renderMain();
+};
+
+function renderQueries(queries){
+  if(!queries||!queries.length) return '<div style="padding:18px;text-align:center;color:var(--text-muted);font-size:13px;">No notes yet. Start typing below.</div>';
+  return queries.map(function(q){
+    var mine=q.senderId===currentUser.id;
+    return '<div class="query-item '+(mine?'mine':'')+'">'+
+      '<div class="query-meta">'+escHtml(getUserName(q.senderId))+' · '+new Date(q.timestamp).toLocaleString('en-IN',{hour:'2-digit',minute:'2-digit',day:'numeric',month:'short'})+'</div>'+
+      '<div class="query-text">'+escHtml(q.text)+'</div></div>';
+  }).join('');
+}
+
+window.openTaskForm=function(id){
+  var t=id?DB.tasks.find(function(x){return x.id===id;}):null;
+  if(!t&&id) return;
+  if(!t) t={status:'not-started',queries:[]};
+  
+  if(t && t.unread && t.unread[currentUser.id]) {
+      t.unread[currentUser.id] = false;
+      saveDB();
+  }
+
+  var isAdmin=currentUser.role==='admin';
+  var lock=!isAdmin&&!!id;
+  var defAssign=(!id&&window._defaultAssign)?window._defaultAssign:(t.assignedTo||'');
+  window._defaultAssign=null;
+  
+  // Sort clients alphabetically for the dropdown
+  var sortedClients = [...DB.clients].sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+
+  var allStaffOpts='<option value="">— Unassigned —</option>'+
+    (isAdmin?'<option value="admin" '+(defAssign==='admin'?'selected':'')+'>'+escHtml(DB.adminProfile.name)+' (Me - Owner)</option>':'')+
+    DB.staff.map(function(s){return '<option value="'+s.id+'" '+(defAssign===s.id?'selected':'')+'>'+escHtml(s.name)+'</option>';}).join('');
+  var typeOpts=['GST','Audit','ITR','TDS','ROC','Accounting','Advisory','GST Notice','Income Tax Notice','GST Refund'].map(function(ty){return '<option '+(t.type===ty?'selected':'')+'>'+ty+'</option>';}).join('');
+  var clientOpts='<option value="">— Select Client —</option>'+sortedClients.map(function(c){return '<option value="'+c.id+'" '+(t.clientId===c.id?'selected':'')+'>'+escHtml(c.name)+'</option>';}).join('');
+  var stageOpts=STAGES.map(function(s){return '<option value="'+s.id+'" '+(t.status===s.id?'selected':'')+'>'+s.label+'</option>';}).join('');
+
+  var detailsHtml=
+    '<div class="field"><label>Task / Deliverable</label><input type="text" id="ttitle" required value="'+escHtml(t.title||'')+'" '+(lock?'readonly':'')+'></div>'+
+    '<div class="field-row">'+
+    '<div class="field"><label>Client</label><select id="tclient" '+(lock?'disabled':'')+'>'+clientOpts+'</select></div>'+
+    '<div class="field"><label>Work Category</label><select id="ttype" '+(lock?'disabled':'')+'>'+typeOpts+'</select></div>'+
+    '</div>'+
+    '<div class="field-row">'+
+    '<div class="field"><label>Assign To</label><select id="tassign" '+(lock?'disabled':'')+'>'+allStaffOpts+'</select></div>'+
+    '<div class="field"><label>Due Date</label><input type="date" id="tdue" value="'+(t.dueDate||'')+'" '+(lock?'readonly':'')+'></div>'+
+    '</div>'+
+    '<div class="field" style="margin-top:20px;border-top:1px dashed var(--border);padding-top:18px;">'+
+    '<label style="color:var(--primary);font-size:13px;">Update Current Stage</label>'+
+    '<select id="tstatus" style="font-weight:700;background:var(--bg-color);font-size:15px;border-color:var(--primary);">'+stageOpts+'</select>'+
+    '<div style="font-size:11px;color:var(--text-muted);margin-top:5px;font-weight:600;">Setting to "Completed" moves item to Completed Work tab automatically.</div>'+
+    '</div>';
+
+  var mailBtn=id?'<button type="button" class="btn btn-mail btn-small" onclick="sendMail(\''+id+'\',false)">✉ Email Client</button>':'';
+  var waBtn=id?'<button type="button" class="btn btn-wa btn-small" onclick="sendWA(\''+id+'\')">💬 WhatsApp</button>':'';
+
+  var tabsHtml=id?
+    '<div class="tab-bar">'+
+    '<button class="tab-btn active" type="button" onclick="switchTab(this,\'tab-details\')">Task Details & Status</button>'+
+    '<button class="tab-btn" type="button" onclick="switchTab(this,\'tab-queries\')">Discussion Notes ('+(t.queries||[]).length+')</button>'+
+    '</div>':'';
+
+  var queriesTab=id?
+    '<div id="tab-queries" class="tab-content">'+
+    '<div class="query-list" id="queryListContainer">'+renderQueries(t.queries)+'</div>'+
+    '<div class="query-input-row">'+
+    '<input type="text" id="newQueryText" placeholder="Write a note or query..." autocomplete="off" onkeypress="if(event.key===\'Enter\'){event.preventDefault();addQuery(\''+id+'\');}">'+
+    '<button type="button" class="btn" onclick="addQuery(\''+id+'\')">Send</button>'+
+    '</div></div>':'';
+
+  showModal(
+    '<h3>'+(id?'Manage Work Item':'Allocate New Work')+'</h3>'+
+    tabsHtml+
+    '<form onsubmit="saveTask(event,\''+(id||'')+'\')">'+
+    '<div id="tab-details" class="tab-content active">'+detailsHtml+'</div>'+
+    queriesTab+
+    '<div class="modal-actions">'+
+    '<button type="button" class="btn btn-ghost" onclick="closeModal()">Cancel</button>'+
+    waBtn+mailBtn+
+    '<button type="submit" class="btn">Save & Update</button>'+
+    '</div></form>'
+  );
+};
+
+window.addQuery=function(taskId){
+  var txt=document.getElementById('newQueryText').value.trim();
+  if(!txt) return;
+  var task=DB.tasks.find(function(t){return t.id===taskId;});
+  if(!task) return;
+  if(!task.queries) task.queries=[];
+  task.queries.push({senderId:currentUser.id,text:txt,timestamp:new Date().toISOString()});
+  
+  if(!task.unread) task.unread = {};
+  if(currentUser.role === 'admin') {
+      if(task.assignedTo && task.assignedTo !== 'admin') task.unread[task.assignedTo] = true;
+  } else {
+      task.unread['admin'] = true;
+  }
+
+  saveDB();
+  document.getElementById('newQueryText').value='';
+  document.getElementById('queryListContainer').innerHTML=renderQueries(task.queries);
+  var c=document.getElementById('queryListContainer');
+  c.scrollTop=c.scrollHeight;
+  lastDbHash=localStorage.getItem(STORE_KEY)||'';
+};
+
+window.saveTask=function(e,id){
+  e.preventDefault();
+  var isAdmin=currentUser.role==='admin';
+  var t=id?DB.tasks.find(function(x){return x.id===id;}):null;
+  if(!t){t={id:uid(),queries:[], unread:{}};}
+  t.status=document.getElementById('tstatus').value;
+  if(isAdmin||!id){
+    t.title=document.getElementById('ttitle').value.trim();
+    t.clientId=document.getElementById('tclient').value;
+    t.type=document.getElementById('ttype').value;
+    t.assignedTo=document.getElementById('tassign').value;
+    t.dueDate=document.getElementById('tdue').value;
+  }
+  if(!id) DB.tasks.push(t);
+  saveDB();
+  lastDbHash=localStorage.getItem(STORE_KEY)||'';
+  closeModal();
+  renderMain();
+};
+
+/* ---- Boot ---- */
+(function init(){
+  loadDB();
+  lastDbHash=localStorage.getItem(STORE_KEY)||'';
+  var sd=sessionStorage.getItem(SESSION_KEY);
+  if(sd){
+    try{
+      currentUser=JSON.parse(sd);
+      if(currentUser.role==='admin'){
+        currentUser.name=DB.adminProfile.name;
+      } else {
+        var v=DB.staff.find(function(s){return s.id===currentUser.id;});
+        if(!v){currentUser=null;sessionStorage.removeItem(SESSION_KEY);}
+      }
+    } catch(e){currentUser=null;}
+  }
+  renderApp();
+  if(currentUser) setTimeout(checkDueReminders,1500);
+})();
+</script>
+</body>
+</html>
